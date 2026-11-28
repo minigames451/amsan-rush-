@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>암산 러시</title>
+<meta name="theme-color" content="#3b5bdb">
+<meta name="description" content="제곱·곱셈·평균법 암산 게임">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+
+<style>
+:root{--bg:#eef1f8;--card:#fff;--fg:#16213e;--mut:#5d6785;--line:#d3d9ea;--pri:#3b5bdb;--prifg:#fff;--gold:#f2b01e;--goldfg:#2a1d00;--bad:#d6393f;--good:#12a36b;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10152b;--card:#1a2140;--fg:#eaf0ff;--mut:#97a3c8;--line:#2c3562;--pri:#7c93ff;--prifg:#0d1230;--gold:#ffc83d;--bad:#ff6b6b;--good:#3ddc97;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10152b;--card:#1a2140;--fg:#eaf0ff;--mut:#97a3c8;--line:#2c3562;--pri:#7c93ff;--prifg:#0d1230;--gold:#ffc83d;--bad:#ff6b6b;--good:#3ddc97;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:"Pretendard","Noto Sans KR",system-ui,sans-serif;line-height:1.45;font-variant-numeric:tabular-nums}
+main{max-width:460px;margin:0 auto;padding:16px 16px 24px}
+.hide{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer}
+h1{font-size:30px;margin:8px 0 2px;letter-spacing:-.5px}
+.sub{color:var(--mut);margin:0 0 18px}
+.seg{display:flex;gap:6px;margin:8px 0}
+.seg button{flex:1;padding:11px 4px;border:2px solid var(--line);background:var(--card);border-radius:12px;font-weight:700;font-size:14px}
+.seg button.on{border-color:var(--pri);background:var(--pri);color:var(--prifg)}
+.info{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:12px 14px;margin:10px 0}
+.info b{color:var(--pri)}
+.start{width:100%;margin-top:10px;padding:16px;border:0;border-radius:14px;background:var(--gold);color:var(--goldfg);font-weight:800;font-size:19px}
+.start:active,.key:active{transform:scale(.97)}
+.hud{display:flex;justify-content:space-between;align-items:center;font-weight:800}
+.hud .sc{font-size:26px}
+.lv{color:var(--mut);font-size:13px;font-weight:600}
+.hearts{font-size:20px;letter-spacing:2px}
+.bar{height:12px;background:var(--line);border-radius:8px;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;width:100%;background:var(--good);border-radius:8px}
+.combo{height:24px;text-align:center;font-weight:800;color:var(--gold)}
+.q{background:var(--card);border:2px solid var(--line);border-radius:18px;text-align:center;padding:22px 8px 14px;transition:border-color .15s}
+.q.good{border-color:var(--good)}.q.bad{border-color:var(--bad)}
+.q .t{font-size:42px;font-weight:800;letter-spacing:-1px}
+.q .a{font-size:34px;font-weight:800;min-height:48px;color:var(--pri);margin-top:6px}
+.fb{background:var(--card);border:2px solid var(--bad);border-radius:14px;padding:12px 14px;margin-top:10px}
+.fb p{margin:3px 0}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.key{height:58px;border:2px solid var(--line);background:var(--card);border-radius:14px;font-size:24px;font-weight:700}
+.key.ok{background:var(--pri);color:var(--prifg);border-color:var(--pri);font-size:17px}
+.toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 70px);transform:translateX(-50%);background:var(--gold);color:var(--goldfg);padding:8px 18px;border-radius:20px;font-weight:800;opacity:0;pointer-events:none;transition:opacity .25s}
+.toast.on{opacity:1}
+.ic{border:0;background:none;font-size:20px;padding:4px 8px}
+.res{text-align:center}
+.res .big{font-size:56px;font-weight:800;margin:6px 0}
+.rank{font-size:20px;font-weight:800;color:var(--gold)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}
+.grid div{background:var(--card);border:2px solid var(--line);border-radius:12px;padding:10px}
+.grid b{display:block;font-size:20px}
+.grid span,.mut{color:var(--mut);font-size:13px}
+.miss{text-align:left}
+.miss p{margin:4px 0;font-size:15px}
+.row{display:flex;gap:8px}.row button{flex:1}
+.ghost{padding:14px;border:2px solid var(--line);background:var(--card);border-radius:14px;font-weight:700;margin-top:10px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+
+<section id="menu">
+  <div class="hud"><h1>암산 러시</h1><button class="ic" id="snd" aria-label="소리">🔊</button></div>
+  <p class="sub">목숨 3개, 시간 안에 정확하게. 빠를수록 점수가 커져요.</p>
+  <div class="seg" id="modes"></div>
+  <div class="seg" id="diffs"></div>
+  <div class="info" id="desc"></div>
+  <button class="start" id="go">게임 시작</button>
+</section>
+
+<section id="game" class="hide">
+  <div class="hud"><div><div class="sc" id="sc">0</div><div class="lv" id="lv"></div></div><div class="hearts" id="hr"></div></div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="combo" id="cb"></div>
+  <div class="q" id="qbox"><div class="t" id="qt"></div><div class="a" id="qa"></div></div>
+  <div class="fb hide" id="fb"></div>
+  <div class="pad" id="pad"></div>
+</section>
+
+<section id="result" class="hide res">
+  <div class="rank" id="rk"></div>
+  <div class="big" id="rs"></div>
+  <div class="mut" id="rn"></div>
+  <div class="grid" id="rg"></div>
+  <div class="info miss" id="rm"></div>
+  <div class="row"><button class="start" id="again">다시 하기</button><button class="ghost" id="tomenu" style="margin-top:10px">메뉴</button></div>
+</section>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const f=n=>n.toLocaleString("en-US");
+const R=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
+const store={get(k){try{return+localStorage.getItem(k)||0}catch(e){return 0}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+
+const MODES={
+  sq:{name:"제곱 러시",desc:"n²을 바로 떠올려요. 10의 배수, 끝자리 5, 기준수 공식을 쓰면 빨라요.",diffs:["1~30","1~100","1~1000"],base:[10,12,15]},
+  mul:{name:"곱셈 러시",desc:"150 같은 기준수에 가까운 수를 찾아 바꾸거나, 왼쪽부터 쪼개서 풀어요.",diffs:["2×2자리","3×2자리","3×3자리"],base:[20,30,40]},
+  avg:{name:"평균 곱셈",desc:"두 수의 홀짝이 같으면 평균을 m, 거리를 d로 두고 m² − d²으로 풀어요.",diffs:["쉬움","보통","어려움"],base:[14,18,22]}
+};
+let mode="sq",diff=1;
+
+/* hints */
+function trick(n){
+  if(n%10===0)return `${n/10}² = ${(n/10)**2} → 뒤에 00 → <b>${f(n*n)}</b>`;
+  if(n%10===5){const a=(n-5)/10;return `${a} × ${a+1} = ${a*(a+1)} → 뒤에 25 → <b>${f(n*n)}</b>`}
+  const m=nice(n),d=n-m,ad=Math.abs(d),op=d<0?"−":"+";
+  return `${n} = ${m} ${op} ${ad}<br>${f(m*m)} ${op} ${f(2*m*ad)} + ${ad*ad} = <b>${f(n*n)}</b>`;
+}
+function nice(n){
+  let best=null;
+  for(let k=1;k<=String(n).length;k++){const p=10**k;
+    for(const u of [p,p/2]){const c=Math.round(n/u)*u;if(c===0)continue;const d=n-c;
+      if(!best||Math.abs(d)<Math.abs(best.d)||(Math.abs(d)===Math.abs(best.d)&&c>best.c))best={c,d}}}
+  return best.c;
+}
+function mulHint(a,b){
+  const ra=Math.abs(a-nice(a))/a,rb=Math.abs(b-nice(b))/b;
+  const n=ra<=rb?a:b,o=n===a?b:a,c=nice(n),d=n-c,ad=Math.abs(d),op=d<0?"−":"+";
+  if(d===0)return `${f(n)}은 기준수예요. <b>${f(a*b)}</b>`;
+  return `${f(n)} = ${f(c)} ${op} ${ad}<br>${f(o)}×${f(c)} = ${f(o*c)}<br>${f(o)}×${ad} = ${f(o*ad)}<br>${f(o*c)} ${op} ${f(o*ad)} = <b>${f(a*b)}</b>`;
+}
+
+/* question generator */
+function near(digits){
+  const base=R(1,19)*5*10**(digits-2),v=base+R(-3,3);
+  return Math.min(10**digits-1,Math.max(10**(digits-1),v));
+}
+function gen(level){
+  if(mode==="sq"){
+    const max=[30,100,1000][diff],hi=Math.max(12,Math.round(max*Math.min(1,.35+.13*level)));
+    const n=R(2,hi);return{q:n+"²",ans:n*n,hint:trick(n)};
+  }
+  if(mode==="mul"){
+    const [da,db]=[[2,2],[3,2],[3,3]][diff];
+    const a=Math.random()<.6?near(Math.max(da,2)):R(10**(da-1),10**da-1);
+    const b=db===3&&Math.random()<.5?near(3):R(10**(db-1),10**db-1);
+    return{q:`${a} × ${b}`,ans:a*b,hint:mulHint(a,b)};
+  }
+  const m=R(12,[40,70,100][diff]),d=R(1,Math.min(m-1,[5,9,15][diff]));
+  return{q:`${m-d} × ${m+d}`,ans:m*m-d*d,hint:`평균 m = ${m}, 거리 d = ${d}<br>${m}² − ${d}² = ${f(m*m)} − ${d*d} = <b>${f(m*m-d*d)}</b>`};
+}
+
+/* menu */
+function best(){return store.get(`best_${mode}_${diff}`)}
+function drawMenu(){
+  $("modes").innerHTML=Object.keys(MODES).map(k=>`<button data-k="${k}" class="${k===mode?'on':''}">${MODES[k].name}</button>`).join("");
+  $("diffs").innerHTML=MODES[mode].diffs.map((t,i)=>`<button data-i="${i}" class="${i===diff?'on':''}">${t}</button>`).join("");
+  $("desc").innerHTML=`${MODES[mode].desc}<br><span class="mut">최고 점수 </span><b>${f(best())}</b>`;
+}
+$("modes").onclick=e=>{const k=e.target.dataset.k;if(k){mode=k;drawMenu()}};
+$("diffs").onclick=e=>{const i=e.target.dataset.i;if(i!==undefined){diff=+i;drawMenu()}};
+function show(id){["menu","game","result"].forEach(s=>$(s).classList.toggle("hide",s!==id))}
+
+/* sound */
+let ac=null,mute=false;
+function beep(fr,du,ty){if(mute)return;try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();o.type=ty||"sine";o.frequency.value=fr;g.gain.value=.08;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+du)}catch(e){}}
+$("snd").onclick=()=>{mute=!mute;$("snd").textContent=mute?"🔇":"🔊"};
+
+/* game */
+let G=null,raf=0;
+$("pad").innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button class="key" data-n="${n}">${n}</button>`).join("")+`<button class="key" data-n="b">⌫</button><button class="key" data-n="0">0</button><button class="key ok" data-n="e">확인</button>`;
+
+function start(){
+  G={score:0,lives:3,combo:0,maxCombo:0,solved:0,level:0,miss:[],times:[],buf:"",locked:false};
+  show("game");nextQ();
+}
+function hearts(){$("hr").textContent="❤️".repeat(G.lives)+"🖤".repeat(3-G.lives)}
+function nextQ(){
+  G.q=gen(G.level);G.buf="";G.locked=false;
+  G.limit=MODES[mode].base[diff]*Math.max(.6,1-.04*G.level);
+  G.t0=performance.now();
+  $("qt").textContent=G.q.q;$("qa").textContent="";$("fb").classList.add("hide");
+  $("qbox").className="q";$("bar").style.background="var(--good)";
+  $("sc").textContent=f(G.score);$("lv").textContent=`레벨 ${G.level+1} · 정답 ${G.solved}`;
+  $("cb").textContent=G.combo>=2?`🔥 ${G.combo} 콤보 ×${mult()}`:"";
+  hearts();cancelAnimationFrame(raf);tick();
+}
+function mult(){return 1+Math.floor(G.combo/5)*.5}
+function tick(){
+  const left=G.limit*1000-(performance.now()-G.t0);
+  const r=Math.max(0,left/(G.limit*1000));
+  $("bar").style.width=r*100+"%";
+  if(r<.3)$("bar").style.background="var(--bad)";else if(r<.6)$("bar").style.background="var(--gold)";
+  if(left<=0){fail("시간 초과");return}
+  raf=requestAnimationFrame(tick);
+}
+function press(k){
+  if(!G||$("game").classList.contains("hide"))return;
+  if(G.locked){if(k==="e")cont();return}
+  if(k==="b")G.buf=G.buf.slice(0,-1);
+  else if(k==="e"){if(G.buf)check();return}
+  else if(G.buf.length<8)G.buf+=k;
+  $("qa").textContent=G.buf?f(+G.buf):"";
+  if(G.buf.length>=String(G.q.ans).length)check();
+}
+function check(){
+  if(+G.buf===G.q.ans)win();else fail("오답");
+}
+function win(){
+  G.locked=true;cancelAnimationFrame(raf);
+  const el=(performance.now()-G.t0)/1000;G.times.push(el);
+  G.combo++;G.maxCombo=Math.max(G.maxCombo,G.combo);
+  const bonus=Math.round(Math.max(0,1-el/G.limit)*100);
+  G.score+=Math.round((100+bonus)*mult());G.solved++;
+  $("qbox").classList.add("good");$("sc").textContent=f(G.score);beep(660,.12);
+  if(G.solved%5===0){G.level++;toast(`레벨 ${G.level+1}! 점점 빨라져요`);beep(880,.2)}
+  setTimeout(()=>{if(G&&G.locked&&$("qbox").classList.contains("good"))nextQ()},420);
+}
+function fail(why){
+  G.locked=true;cancelAnimationFrame(raf);G.lives--;G.combo=0;
+  G.miss.push({q:G.q.q,ans:G.q.ans});
+  $("qbox").classList.add("bad");hearts();beep(180,.3,"sawtooth");
+  try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
+  $("qa").textContent=f(G.q.ans);
+  $("fb").innerHTML=`<p><b>${why}</b> · ${G.q.q} = ${f(G.q.ans)}</p><p class="mut">이렇게 풀면 빨라요</p><p>${G.q.hint}</p><button class="start" id="nx">${G.lives>0?"다음 문제":"결과 보기"}</button>`;
+  $("fb").classList.remove("hide");
+  $("nx").onclick=cont;
+}
+function cont(){if(G.lives>0)nextQ();else finish()}
+function toast(t){const e=$("toast");e.textContent=t;e.classList.add("on");setTimeout(()=>e.classList.remove("on"),1400)}
+
+function finish(){
+  const old=best(),rec=G.score>old;if(rec)store.set(`best_${mode}_${diff}`,G.score);
+  const avg=G.times.length?(G.times.reduce((a,b)=>a+b,0)/G.times.length).toFixed(1):"-";
+  const s=G.score,rank=s<500?"견습생":s<1500?"계산병":s<3000?"암산 달인":s<5000?"암산 마스터":"계산 천재";
+  $("rk").textContent=rank;$("rs").textContent=f(s);
+  $("rn").textContent=rec&&s>0?"🎉 최고 기록 갱신!":`최고 점수 ${f(Math.max(old,s))}`;
+  $("rg").innerHTML=`<div><b>${G.solved}</b><span>정답</span></div><div><b>${G.maxCombo}</b><span>최고 콤보</span></div><div><b>${avg}초</b><span>정답 평균 시간</span></div><div><b>레벨 ${G.level+1}</b><span>도달 레벨</span></div>`;
+  $("rm").innerHTML="<b>틀린 문제</b>"+G.miss.map(m=>`<p>${m.q} = ${f(m.ans)}</p>`).join("");
+  show("result");
+}
+
+$("pad").onclick=e=>{const b=e.target.closest("button");if(b)press(b.dataset.n)};
+document.addEventListener("keydown",e=>{
+  if(/^\d$/.test(e.key))press(e.key);
+  else if(e.key==="Backspace")press("b");
+  else if(e.key==="Enter"){if(!$("menu").classList.contains("hide"))start();else press("e")}
+});
+$("go").onclick=start;
+$("again").onclick=start;
+$("tomenu").onclick=()=>{drawMenu();show("menu")};
+drawMenu();
+if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script>
+</body>
+</html>
