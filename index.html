@@ -35,8 +35,9 @@ h1{font-size:30px;margin:8px 0 2px;letter-spacing:-.5px}
 .hud .sc{font-size:26px}
 .lv{color:var(--mut);font-size:13px;font-weight:600}
 .hearts{font-size:20px;letter-spacing:2px}
-.bar{height:12px;background:var(--line);border-radius:8px;overflow:hidden;margin:10px 0}
-.bar i{display:block;height:100%;width:100%;background:var(--good);border-radius:8px}
+.sw{display:flex;justify-content:space-between;align-items:baseline;margin:8px 0}
+#swq{font-size:34px;font-weight:800;color:var(--good)}
+#swq small{font-size:16px;margin-left:2px}
 .combo{height:24px;text-align:center;font-weight:800;color:var(--gold)}
 .q{background:var(--card);border:2px solid var(--line);border-radius:18px;text-align:center;padding:22px 8px 14px;transition:border-color .15s}
 .q.good{border-color:var(--good)}.q.bad{border-color:var(--bad)}
@@ -69,7 +70,7 @@ h1{font-size:30px;margin:8px 0 2px;letter-spacing:-.5px}
 
 <section id="menu">
   <div class="hud"><h1>암산 러시</h1><button class="ic" id="snd" aria-label="소리">🔊</button></div>
-  <p class="sub">목숨 3개, 시간 안에 정확하게. 빠를수록 점수가 커져요.</p>
+  <p class="sub">목숨 3개. 틀리면 목숨이 줄고, 빠를수록 점수가 커져요.</p>
   <div class="seg" id="modes"></div>
   <div class="seg" id="diffs"></div>
   <div class="info" id="desc"></div>
@@ -78,7 +79,7 @@ h1{font-size:30px;margin:8px 0 2px;letter-spacing:-.5px}
 
 <section id="game" class="hide">
   <div class="hud"><div><div class="sc" id="sc">0</div><div class="lv" id="lv"></div></div><div class="hearts" id="hr"></div></div>
-  <div class="bar"><i id="bar"></i></div>
+  <div class="sw"><span id="swq">0.0<small>초</small></span><span class="mut" id="swt">전체 0:00</span></div>
   <div class="combo" id="cb"></div>
   <div class="q" id="qbox"><div class="t" id="qt"></div><div class="a" id="qa"></div></div>
   <div class="fb hide" id="fb"></div>
@@ -171,7 +172,7 @@ let G=null,raf=0;
 $("pad").innerHTML=[1,2,3,4,5,6,7,8,9].map(n=>`<button class="key" data-n="${n}">${n}</button>`).join("")+`<button class="key" data-n="b">⌫</button><button class="key" data-n="0">0</button><button class="key ok" data-n="e">확인</button>`;
 
 function start(){
-  G={score:0,lives:3,combo:0,maxCombo:0,solved:0,level:0,miss:[],times:[],buf:"",locked:false};
+  G={total:0,score:0,lives:3,combo:0,maxCombo:0,solved:0,level:0,miss:[],times:[],buf:"",locked:false};
   show("game");nextQ();
 }
 function hearts(){$("hr").textContent="❤️".repeat(G.lives)+"🖤".repeat(3-G.lives)}
@@ -180,18 +181,18 @@ function nextQ(){
   G.limit=MODES[mode].base[diff]*Math.max(.6,1-.04*G.level);
   G.t0=performance.now();
   $("qt").textContent=G.q.q;$("qa").textContent="";$("fb").classList.add("hide");
-  $("qbox").className="q";$("bar").style.background="var(--good)";
+  $("qbox").className="q";
   $("sc").textContent=f(G.score);$("lv").textContent=`레벨 ${G.level+1} · 정답 ${G.solved}`;
   $("cb").textContent=G.combo>=2?`🔥 ${G.combo} 콤보 ×${mult()}`:"";
   hearts();cancelAnimationFrame(raf);tick();
 }
 function mult(){return 1+Math.floor(G.combo/5)*.5}
+function mmss(t){t=Math.floor(t);return Math.floor(t/60)+":"+String(t%60).padStart(2,"0")}
 function tick(){
-  const left=G.limit*1000-(performance.now()-G.t0);
-  const r=Math.max(0,left/(G.limit*1000));
-  $("bar").style.width=r*100+"%";
-  if(r<.3)$("bar").style.background="var(--bad)";else if(r<.6)$("bar").style.background="var(--gold)";
-  if(left<=0){fail("시간 초과");return}
+  const el=(performance.now()-G.t0)/1000,r=el/G.limit;
+  $("swq").innerHTML=el.toFixed(1)+"<small>초</small>";
+  $("swq").style.color=r<.6?"var(--good)":r<1?"var(--gold)":"var(--bad)";
+  $("swt").textContent="전체 "+mmss(G.total+el);
   raf=requestAnimationFrame(tick);
 }
 function press(k){
@@ -208,7 +209,7 @@ function check(){
 }
 function win(){
   G.locked=true;cancelAnimationFrame(raf);
-  const el=(performance.now()-G.t0)/1000;G.times.push(el);
+  const el=(performance.now()-G.t0)/1000;G.times.push(el);G.total+=el;
   G.combo++;G.maxCombo=Math.max(G.maxCombo,G.combo);
   const bonus=Math.round(Math.max(0,1-el/G.limit)*100);
   G.score+=Math.round((100+bonus)*mult());G.solved++;
@@ -217,7 +218,7 @@ function win(){
   setTimeout(()=>{if(G&&G.locked&&$("qbox").classList.contains("good"))nextQ()},420);
 }
 function fail(why){
-  G.locked=true;cancelAnimationFrame(raf);G.lives--;G.combo=0;
+  G.locked=true;cancelAnimationFrame(raf);G.total+=(performance.now()-G.t0)/1000;G.lives--;G.combo=0;
   G.miss.push({q:G.q.q,ans:G.q.ans});
   $("qbox").classList.add("bad");hearts();beep(180,.3,"sawtooth");
   try{navigator.vibrate&&navigator.vibrate(120)}catch(e){}
@@ -235,7 +236,7 @@ function finish(){
   const s=G.score,rank=s<500?"견습생":s<1500?"계산병":s<3000?"암산 달인":s<5000?"암산 마스터":"계산 천재";
   $("rk").textContent=rank;$("rs").textContent=f(s);
   $("rn").textContent=rec&&s>0?"🎉 최고 기록 갱신!":`최고 점수 ${f(Math.max(old,s))}`;
-  $("rg").innerHTML=`<div><b>${G.solved}</b><span>정답</span></div><div><b>${G.maxCombo}</b><span>최고 콤보</span></div><div><b>${avg}초</b><span>정답 평균 시간</span></div><div><b>레벨 ${G.level+1}</b><span>도달 레벨</span></div>`;
+  $("rg").innerHTML=`<div><b>${G.solved}</b><span>정답</span></div><div><b>${G.maxCombo}</b><span>최고 콤보</span></div><div><b>${avg}초</b><span>정답 평균 시간</span></div><div><b>레벨 ${G.level+1}</b><span>도달 레벨</span></div><div><b>${mmss(G.total)}</b><span>총 플레이 시간</span></div><div><b>${G.times.length?Math.min(...G.times).toFixed(1)+"초":"-"}</b><span>가장 빠른 정답</span></div>`;
   $("rm").innerHTML="<b>틀린 문제</b>"+G.miss.map(m=>`<p>${m.q} = ${f(m.ans)}</p>`).join("");
   show("result");
 }
