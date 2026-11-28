@@ -112,6 +112,7 @@ let mode="sq",diff=1;
 
 /* hints */
 function trick(n){
+  if(n<10)return `${n}² = <b>${n*n}</b> (구구단)`;
   if(n%10===0)return `${n/10}² = ${(n/10)**2} → 뒤에 00 → <b>${f(n*n)}</b>`;
   if(n%10===5){const a=(n-5)/10;return `${a} × ${a+1} = ${a*(a+1)} → 뒤에 25 → <b>${f(n*n)}</b>`}
   const m=nice(n),d=n-m,ad=Math.abs(d),op=d<0?"−":"+";
@@ -122,7 +123,7 @@ function nice(n){
   for(let k=1;k<=String(n).length;k++){const p=10**k;
     for(const u of [p,p/2]){const c=Math.round(n/u)*u;if(c===0)continue;const d=n-c;
       if(!best||Math.abs(d)<Math.abs(best.d)||(Math.abs(d)===Math.abs(best.d)&&c>best.c))best={c,d}}}
-  return best.c;
+  return best?best.c:n;
 }
 function mulHint(a,b){
   const ra=Math.abs(a-nice(a))/a,rb=Math.abs(b-nice(b))/b;
